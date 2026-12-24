@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}CSV Tools | Smart Habit Tracker{% endblock %}
+{% block page_title %}CSV Import & Export{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+
+    <!-- Import Section -->
+    <div class="card fade-in" style="margin-bottom: var(--space-6);">
+        <div class="card-header-custom">
+            <i class="bi bi-file-earmark-arrow-up"></i> Import Habit Logs
+        </div>
+        <div class="card-body">
+            <p style="color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-bottom: var(--space-5);">
+                Upload a CSV file containing your historical habit completion records.
+                Each row maps to a daily log entry for an existing habit.
+            </p>
+
+            {% if form.non_field_errors %}
+                <div class="alert-custom alert-danger-custom">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <div>{{ form.non_field_errors }}</div>
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" id="importForm">
+                {% csrf_token %}
+
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('id_csv_file').click();">
+                    <div class="upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                    <div class="upload-text" id="uploadText">
+                        Click to select a CSV file
+                    </div>
+                    <div class="upload-hint">
+                        UTF-8 encoded, max 2 MB, .csv extension
+                    </div>
+                    <input type="file"
+                           name="csv_file"
+                           id="id_csv_file"
+                           accept=".csv"
+                           style="display: none;"
+                           onchange="handleFileSelect(this)">
+                </div>
+
+                {% for error in form.csv_file.errors %}
+                    <div class="form-error" style="margin-top: var(--space-2);">
+                        <i class="bi bi-exclamation-circle"></i> {{ error }}
+                    </div>
+                {% endfor %}
+
+                <div style="display: flex; gap: var(--space-3); margin-top: var(--space-5);">
+                    <button type="submit" class="btn-primary-custom" id="importBtn" disabled>
+                        <i class="bi bi-upload"></i> Import CSV
+                    </button>
+                    <a href="{% url 'habits:sample_csv' %}" class="btn-outline-custom">
+                        <i class="bi bi-file-earmark-text"></i> Download Sample
+                    </a>
+                </div>
+            </form>
+
+            <!-- Format Info -->
+            <div style="margin-top: var(--space-6); padding: var(--space-4); background: var(--color-primary-50); border-radius: var(--radius-md);">
+                <h4 style="font-size: var(--font-size-sm); font-weight: 600; margin-bottom: var(--space-3);">
+                    <i class="bi bi-info-circle"></i> Required CSV Format
+                </h4>
+                <code style="display: block; background: var(--color-surface); padding: var(--space-3); border-radius: var(--radius-sm); font-size: var(--font-size-sm); margin-bottom: var(--space-3);">
+                    habit_title,date,is_completed,value,notes
+                </code>
+                <ul style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0; padding-left: var(--space-5);">
+                    <li><strong>habit_title</strong> — Must match an existing active habit title exactly</li>
+                    <li><strong>date</strong> — YYYY-MM-DD format</li>
+                    <li><strong>is_completed</strong> — <code>true</code> or <code>false</code></li>
+                    <li><strong>value</strong> — Numeric value for numeric habits; leave empty for yes/no habits</li>
+                    <li><strong>notes</strong> — Optional text notes</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Section -->
+    <div class="card fade-in">
+        <div class="card-header-custom">
+            <i class="bi bi-download"></i> Export Data
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5);">
+                <div style="padding: var(--space-5); border: 1px solid var(--color-border-light); border-radius: var(--radius-md);">
+                    <h4 style="font-size: var(--font-size-base); font-weight: 600; margin-bottom: var(--space-2);">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> All Logs
+                    </h4>
+                    <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--space-4);">
+                        Download all your habit log entries as a CSV file.
+                    </p>
+                    <a href="{% url 'habits:export_csv' %}" class="btn-primary-custom">
+                        <i class="bi bi-download"></i> Export Logs
+                    </a>
+                </div>
+                <div style="padding: var(--space-5); border: 1px solid var(--color-border-light); border-radius: var(--radius-md);">
+                    <h4 style="font-size: var(--font-size-base); font-weight: 600; margin-bottom: var(--space-2);">
+                        <i class="bi bi-bar-chart-line"></i> Analytics
+                    </h4>
+                    <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--space-4);">
+                        Export completion statistics for a date range.
+                    </p>
+                    <a href="{% url 'habits:analytics' %}" class="btn-outline-custom">
+                        <i class="bi bi-arrow-right"></i> Go to Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function handleFileSelect(input) {
+        const uploadText = document.getElementById('uploadText');
+        const importBtn = document.getElementById('importBtn');
+        const uploadArea = document.getElementById('uploadArea');
+
+        if (input.files.length > 0) {
+            uploadText.textContent = input.files[0].name;
+            importBtn.disabled = false;
+            uploadArea.style.borderColor = 'var(--color-success)';
+            uploadArea.style.background = 'var(--color-success-light)';
+        } else {
+            uploadText.textContent = 'Click to select a CSV file';
+            importBtn.disabled = true;
+            uploadArea.style.borderColor = '';
+            uploadArea.style.background = '';
+        }
+    }
+
+    // Drag and drop support
+    const uploadArea = document.getElementById('uploadArea');
+
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('drag-over');
+    });
+
+    uploadArea.addEventListener('dragleave', function() {
+        this.classList.remove('drag-over');
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('drag-over');
+        const input = document.getElementById('id_csv_file');
+        if (e.dataTransfer.files.length > 0) {
+            input.files = e.dataTransfer.files;
+            handleFileSelect(input);
+        }
+    });
+</script>
+{% endblock %}

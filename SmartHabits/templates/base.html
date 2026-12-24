@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Smart Habit & Streak Tracker — Track your daily habits, analyze progress, and maintain streaks.">
+    <title>{% block title %}Smart Habit Tracker{% endblock %}</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom Design System -->
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Overlay (mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                <div class="brand-text">
+                    SmartHabits
+                    <small>Streak Tracker</small>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-label">Main</div>
+                <a href="{% url 'habits:dashboard' %}" class="{% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="nav-icon"><i class="bi bi-grid-1x2-fill"></i></span>
+                    Dashboard
+                </a>
+                <a href="{% url 'habits:create_habit' %}" class="{% if active_page == 'create' %}active{% endif %}">
+                    <span class="nav-icon"><i class="bi bi-plus-circle"></i></span>
+                    New Habit
+                </a>
+                <a href="{% url 'habits:analytics' %}" class="{% if active_page == 'analytics' %}active{% endif %}">
+                    <span class="nav-icon"><i class="bi bi-bar-chart-line"></i></span>
+                    Analytics
+                </a>
+
+                <div class="nav-label">Data</div>
+                <a href="{% url 'habits:import_csv' %}" class="{% if active_page == 'csv' %}active{% endif %}">
+                    <span class="nav-icon"><i class="bi bi-file-earmark-arrow-up"></i></span>
+                    CSV Tools
+                </a>
+                <a href="{% url 'habits:export_csv' %}">
+                    <span class="nav-icon"><i class="bi bi-download"></i></span>
+                    Export Logs
+                </a>
+            </nav>
+
+            <div class="sidebar-user">
+                <div class="user-avatar">
+                    {{ request.user.username|make_list|first|upper }}
+                </div>
+                <div class="user-info">
+                    <div class="user-name">{{ request.user.username }}</div>
+                    <div class="user-role">Member</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div>
+                        <h1 style="font-size: var(--font-size-lg); font-weight: 700; margin: 0;">
+                            {% block page_title %}Dashboard{% endblock %}
+                        </h1>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <form method="post" action="{% url 'logout' %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <div class="page-content fade-in">
+                <!-- Flash messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert-custom
+                            {% if message.tags == 'success' %}alert-success-custom
+                            {% elif message.tags == 'warning' %}alert-warning-custom
+                            {% elif message.tags == 'error' %}alert-danger-custom
+                            {% else %}alert-info-custom{% endif %}">
+                            <i class="bi
+                                {% if message.tags == 'success' %}bi-check-circle-fill
+                                {% elif message.tags == 'warning' %}bi-exclamation-triangle-fill
+                                {% elif message.tags == 'error' %}bi-x-circle-fill
+                                {% else %}bi-info-circle-fill{% endif %}"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

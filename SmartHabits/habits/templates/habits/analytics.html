@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics | Smart Habit Tracker{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js via CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Overall Stats -->
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); margin-bottom: var(--space-6);">
+    <div class="stat-card fade-in">
+        <div class="stat-icon primary"><i class="bi bi-journal-check"></i></div>
+        <div class="stat-label">Active Habits</div>
+        <div class="stat-value">{{ total_habits }}</div>
+    </div>
+    <div class="stat-card fade-in">
+        <div class="stat-icon success"><i class="bi bi-calendar-week"></i></div>
+        <div class="stat-label">Weekly Rate</div>
+        <div class="stat-value">{{ overall_week_rate }}%</div>
+    </div>
+    <div class="stat-card fade-in">
+        <div class="stat-icon info"><i class="bi bi-calendar-month"></i></div>
+        <div class="stat-label">Monthly Rate</div>
+        <div class="stat-value">{{ overall_month_rate }}%</div>
+    </div>
+</div>
+
+<!-- Completion Trend Chart -->
+<div class="card fade-in" style="margin-bottom: var(--space-6);">
+    <div class="card-header-custom">
+        <i class="bi bi-graph-up"></i> 30-Day Completion Trend
+    </div>
+    <div class="card-body">
+        {% if total_habits > 0 %}
+            <canvas id="trendChart" height="100"></canvas>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <div class="empty-title">No data yet</div>
+                <div class="empty-desc">Create habits and log progress to see your trend.</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Per-Habit Analytics Table -->
+<div class="card fade-in" style="margin-bottom: var(--space-6);">
+    <div class="card-header-custom">
+        <i class="bi bi-table"></i> Habit Performance
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if habit_analytics %}
+            <div style="overflow-x: auto;">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Habit</th>
+                            <th>Type</th>
+                            <th>Weekly Rate</th>
+                            <th>Monthly Rate</th>
+                            <th>Current Streak</th>
+                            <th>Longest Streak</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in habit_analytics %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.habit.title }}</strong>
+                                </td>
+                                <td>
+                                    {% if item.is_numeric %}
+                                        <span class="badge-custom badge-type">Numeric</span>
+                                    {% else %}
+                                        <span class="badge-custom badge-type">Yes/No</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                                        <div class="progress-bar-custom" style="width: 60px;">
+                                            <div class="progress-fill {% if item.week_rate == 100 %}success{% endif %}"
+                                                 style="width: {{ item.week_rate }}%;"></div>
+                                        </div>
+                                        <span>{{ item.week_rate }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                                        <div class="progress-bar-custom" style="width: 60px;">
+                                            <div class="progress-fill {% if item.month_rate == 100 %}success{% endif %}"
+                                                 style="width: {{ item.month_rate }}%;"></div>
+                                        </div>
+                                        <span>{{ item.month_rate }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span style="font-weight: 600;">🔥 {{ item.streak }}</span> day{{ item.streak|pluralize }}
+                                </td>
+                                <td>
+                                    <span style="font-weight: 600;">🏆 {{ item.longest_streak }}</span> day{{ item.longest_streak|pluralize }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📈</div>
+                <div class="empty-title">No habits to analyze</div>
+                <div class="empty-desc">Create habits to see detailed analytics here.</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- CSV Analytics Export -->
+<div class="card fade-in">
+    <div class="card-header-custom">
+        <i class="bi bi-file-earmark-spreadsheet"></i> Export Analytics CSV
+    </div>
+    <div class="card-body">
+        <p style="color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-bottom: var(--space-4);">
+            Download completion statistics for a custom date range. Provide start and end dates in YYYY-MM-DD format.
+        </p>
+        <form id="analyticsExportForm" style="display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label-custom">Start Date</label>
+                <input type="date" id="analyticsStart" class="form-control form-control-custom" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label-custom">End Date</label>
+                <input type="date" id="analyticsEnd" class="form-control form-control-custom" required>
+            </div>
+            <button type="submit" class="btn-primary-custom">
+                <i class="bi bi-download"></i> Download CSV
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Trend Chart with Chart.js
+    {% if total_habits > 0 %}
+    (function() {
+        const trendData = [
+            {% for point in trend_data %}
+            { label: "{{ point.date }}", value: {{ point.rate }} }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        if (trendData.length > 0) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trendData.map(d => d.label),
+                    datasets: [{
+                        label: 'Completion Rate %',
+                        data: trendData.map(d => d.value),
+                        borderColor: '#5C6BC0',
+                        backgroundColor: 'rgba(92, 107, 192, 0.08)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#5C6BC0',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 6,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleFont: { family: 'Inter' },
+                            bodyFont: { family: 'Inter' },
+                            callbacks: {
+                                label: function(ctx) {
+                                    return ctx.parsed.y + '% completion';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                callback: v => v + '%',
+                                font: { family: 'Inter', size: 11 },
+                                color: '#94A3B8',
+                            },
+                            grid: { color: '#F1F5F9' },
+                        },
+                        x: {
+                            ticks: {
+                                font: { family: 'Inter', size: 10 },
+                                color: '#94A3B8',
+                                maxRotation: 45,
+                            },
+                            grid: { display: false },
+                        }
+                    }
+                }
+            });
+        }
+    })();
+    {% endif %}
+
+    // Analytics Export Form
+    document.getElementById('analyticsExportForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const start = document.getElementById('analyticsStart').value;
+        const end = document.getElementById('analyticsEnd').value;
+        if (start && end) {
+            window.location.href = "{% url 'habits:export_analytics' %}?start=" + start + "&end=" + end;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Create Habit | Smart Habit Tracker{% endblock %}
+{% block page_title %}Create New Habit{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 0 auto;">
+    <div class="card fade-in">
+        <div class="card-header-custom">
+            <i class="bi bi-plus-circle"></i>
+            Create a {% if habit_type == "numeric" %}Numeric Target{% else %}Yes/No{% endif %} Habit
+        </div>
+        <div class="card-body">
+            <!-- Habit Type Selector -->
+            <div style="display: flex; gap: var(--space-3); margin-bottom: var(--space-6);">
+                <a href="{% url 'habits:create_habit' %}?type=yesno"
+                   class="{% if habit_type == 'yesno' %}btn-primary-custom{% else %}btn-outline-custom{% endif %}"
+                   style="flex: 1; justify-content: center;">
+                    <i class="bi bi-check2-square"></i> Yes/No Habit
+                </a>
+                <a href="{% url 'habits:create_habit' %}?type=numeric"
+                   class="{% if habit_type == 'numeric' %}btn-primary-custom{% else %}btn-outline-custom{% endif %}"
+                   style="flex: 1; justify-content: center;">
+                    <i class="bi bi-speedometer2"></i> Numeric Target
+                </a>
+            </div>
+
+            {% if habit_type == "yesno" %}
+                <div class="alert-custom alert-info-custom" style="margin-bottom: var(--space-5);">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <div>
+                        <strong>Yes/No Habit</strong> — Mark as complete or incomplete each day.
+                        Great for habits like "Exercise" or "Read before bed."
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert-custom alert-info-custom" style="margin-bottom: var(--space-5);">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <div>
+                        <strong>Numeric Target Habit</strong> — Set a daily target and log your progress.
+                        Completion is calculated automatically. E.g., "Read 30 pages" or "Walk 5000 steps."
+                    </div>
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert-custom alert-danger-custom">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <div>{{ form.non_field_errors }}</div>
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+                    {% if field.name == "is_active" %}
+                        <div class="form-group">
+                            <div style="display: flex; align-items: center; gap: var(--space-3);">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" name="{{ field.html_name }}"
+                                           id="{{ field.id_for_label }}"
+                                           {% if field.value %}checked{% endif %}>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <label for="{{ field.id_for_label }}" class="form-label-custom" style="margin: 0; cursor: pointer;">
+                                    Active
+                                </label>
+                            </div>
+                            <div class="form-text-custom">Inactive habits won't appear on your dashboard.</div>
+                        </div>
+                    {% else %}
+                        <div class="form-group">
+                            <label class="form-label-custom" for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <div class="form-text-custom">{{ field.help_text }}</div>
+                            {% endif %}
+                            {% for error in field.errors %}
+                                <div class="form-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <input type="hidden" name="habit_type" value="{{ habit_type }}">
+
+                <div style="display: flex; gap: var(--space-3); margin-top: var(--space-6);">
+                    <button type="submit" class="btn-primary-custom btn-lg-custom">
+                        <i class="bi bi-check-lg"></i> Save Habit
+                    </button>
+                    <a href="{% url 'habits:dashboard' %}" class="btn-ghost btn-lg-custom">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

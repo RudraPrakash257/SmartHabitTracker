@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Log: {{ habit.title }} | Smart Habit Tracker{% endblock %}
+{% block page_title %}Log Progress{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 0 auto;">
+    <div class="card fade-in">
+        <div class="card-header-custom">
+            <i class="bi bi-pencil-square"></i> {{ habit.title }}
+        </div>
+        <div class="card-body">
+            {% if is_numeric %}
+                <div class="alert-custom alert-info-custom" style="margin-bottom: var(--space-5);">
+                    <i class="bi bi-speedometer2"></i>
+                    <div>
+                        <strong>Target:</strong> {{ habit.numerichabit.target }} {{ habit.numerichabit.unit }}
+                        <br>
+                        <small>Enter the actual amount you completed. Completion is calculated automatically
+                        when your value meets or exceeds the target.</small>
+                    </div>
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert-custom alert-danger-custom">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <div>
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+                    {# Hide completion checkbox for numeric habits (auto-calculated) #}
+                    {% if field.name == "is_completed" and is_numeric %}
+                        {# Numeric completion is automatic — skip rendering #}
+
+                    {# Hide numeric value for yes/no habits #}
+                    {% elif field.name == "value" and not is_numeric %}
+                        {# Not applicable for yes/no habits — skip rendering #}
+
+                    {# Render yes/no completion as a toggle #}
+                    {% elif field.name == "is_completed" %}
+                        <div class="form-group">
+                            <label class="form-label-custom">Completed today?</label>
+                            <div style="display: flex; align-items: center; gap: var(--space-3);">
+                                <label class="toggle-switch">
+                                    <input type="checkbox"
+                                           name="{{ field.html_name }}"
+                                           id="{{ field.id_for_label }}"
+                                           {% if field.value %}checked{% endif %}>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+                                    Mark as complete
+                                </span>
+                            </div>
+                            {% for error in field.errors %}
+                                <div class="form-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                    {# Render all other fields normally #}
+                    {% else %}
+                        <div class="form-group">
+                            <label class="form-label-custom" for="{{ field.id_for_label }}">
+                                {% if field.name == "value" and is_numeric %}
+                                    Actual value completed
+                                {% else %}
+                                    {{ field.label }}
+                                {% endif %}
+                            </label>
+                            {{ field }}
+
+                            {% if field.name == "value" and is_numeric %}
+                                <div class="form-text-custom">
+                                    Enter a non-negative number.
+                                    Your target is <strong>{{ habit.numerichabit.target }} {{ habit.numerichabit.unit }}</strong>.
+                                </div>
+                            {% endif %}
+
+                            {% if field.name == "date" %}
+                                <div class="form-text-custom">
+                                    Select the date for this log entry.
+                                </div>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="form-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <div style="display: flex; gap: var(--space-3); margin-top: var(--space-6);">
+                    <button type="submit" class="btn-primary-custom btn-lg-custom">
+                        <i class="bi bi-check-lg"></i> Save Progress
+                    </button>
+                    <a href="{% url 'habits:dashboard' %}" class="btn-ghost btn-lg-custom">
+                        Back
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.log
+
+# Personal data
+*.sqlite3
+*.csv
+
+# Local notes
+SmartHabits/project_audit.md

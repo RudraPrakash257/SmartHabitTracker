@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Error | Smart Habit Tracker{% endblock %}
+{% block page_title %}Analytics Export Error{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <div class="card fade-in">
+        <div class="card-body" style="text-align: center; padding: var(--space-10);">
+            <div style="font-size: 3rem; margin-bottom: var(--space-4);">⚠️</div>
+            <h2 style="font-size: var(--font-size-xl); margin-bottom: var(--space-3);">Unable to Generate Report</h2>
+            <p style="color: var(--color-text-secondary); margin-bottom: var(--space-6);">{{ error }}</p>
+            <a href="{% url 'habits:analytics' %}" class="btn-primary-custom">
+                <i class="bi bi-arrow-left"></i> Back to Analytics
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

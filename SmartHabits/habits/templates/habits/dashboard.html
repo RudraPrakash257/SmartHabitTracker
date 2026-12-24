@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Smart Habit Tracker{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% with active_page="dashboard" %}{% endwith %}
+
+<!-- Greeting -->
+<div style="margin-bottom: var(--space-6);">
+    <h2 style="font-size: var(--font-size-xl); font-weight: 700; margin-bottom: var(--space-1);">
+        Welcome back, {{ request.user.username }}! 👋
+    </h2>
+    <p style="color: var(--color-text-secondary); margin: 0;">
+        {{ today|date:"l, F j, Y" }} — Here's your progress overview.
+    </p>
+</div>
+
+<!-- Stat Cards -->
+<div class="grid-stats">
+    <div class="stat-card fade-in stagger-1">
+        <div class="stat-icon primary"><i class="bi bi-journal-check"></i></div>
+        <div class="stat-label">Active Habits</div>
+        <div class="stat-value">{{ total }}</div>
+    </div>
+    <div class="stat-card fade-in stagger-2">
+        <div class="stat-icon success"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-label">Completed Today</div>
+        <div class="stat-value">{{ completed }} <small>/ {{ total }}</small></div>
+    </div>
+    <div class="stat-card fade-in stagger-3">
+        <div class="stat-icon warning"><i class="bi bi-percent"></i></div>
+        <div class="stat-label">Today's Rate</div>
+        <div class="stat-value">{{ completion_rate }}%</div>
+    </div>
+    <div class="stat-card fade-in stagger-4">
+        <div class="stat-icon info"><i class="bi bi-fire"></i></div>
+        <div class="stat-label">Best Streak</div>
+        <div class="stat-value">
+            {% with best=0 %}
+                {% for item in habit_data %}
+                    {% if item.streak > best %}
+                        {% with best=item.streak %}{% endwith %}
+                    {% endif %}
+                {% endfor %}
+                {% for item in habit_data %}
+                    {% if item.streak >= best and forloop.last %}
+                        {{ item.streak }}
+                    {% endif %}
+                {% endfor %}
+            {% endwith %}
+            {% if not habit_data %}0{% endif %}
+            <small>days</small>
+        </div>
+    </div>
+</div>
+
+<!-- Weekly Overview & Recent Activity -->
+<div class="grid-2" style="margin-bottom: var(--space-6);">
+    <!-- Weekly Chart -->
+    <div class="card">
+        <div class="card-header-custom">
+            <i class="bi bi-calendar-week"></i> This Week
+        </div>
+        <div class="card-body">
+            <div class="weekly-chart">
+                {% for day in weekly_data %}
+                    <div class="weekly-bar">
+                        <div class="bar-value">{{ day.rate }}%</div>
+                        <div class="bar-fill {% if day.date == today|date:'Y-m-d' %}today{% elif day.rate == 100 %}completed{% endif %}"
+                             style="height: {% if day.rate > 0 %}{{ day.rate }}%{% else %}4px{% endif %};"></div>
+                        <div class="bar-label">{{ day.day }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card">
+        <div class="card-header-custom">
+            <i class="bi bi-clock-history"></i> Recent Activity
+        </div>
+        <div class="card-body">
+            {% for log in recent_logs %}
+                <div class="activity-item">
+                    <div class="activity-dot {% if log.is_completed %}completed{% else %}incomplete{% endif %}"></div>
+                    <div>
+                        <div class="activity-text">
+                            {{ log.habit.title }}
+                            {% if log.is_completed %}
+                                <span style="color: var(--color-success);">— completed</span>
+                            {% else %}
+                                <span style="color: var(--color-text-muted);">— logged</span>
+                            {% endif %}
+                        </div>
+                        <div class="activity-date">{{ log.date|date:"M j, Y" }}</div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state" style="padding: var(--space-6);">
+                    <div class="empty-icon">📝</div>
+                    <div class="empty-desc">No activity yet. Start logging!</div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Habit Cards -->
+<div class="section-header">
+    <div>
+        <h3 class="section-title">Your Habits</h3>
+        <p class="section-subtitle">{{ total }} active habit{{ total|pluralize }}</p>
+    </div>
+    <div style="display: flex; gap: var(--space-3);">
+        <a href="{% url 'habits:create_habit' %}?type=yesno" class="btn-primary-custom">
+            <i class="bi bi-plus-lg"></i> Yes/No Habit
+        </a>
+        <a href="{% url 'habits:create_habit' %}?type=numeric" class="btn-outline-custom">
+            <i class="bi bi-plus-lg"></i> Numeric Habit
+        </a>
+    </div>
+</div>
+
+<div class="grid-habits">
+    {% for item in habit_data %}
+        <div class="habit-card fade-in">
+            <div class="habit-header">
+                <h4 class="habit-title">{{ item.habit.title }}</h4>
+                {% if item.today_log and item.today_log.is_completed %}
+                    <span class="badge-custom badge-completed"><i class="bi bi-check-circle-fill"></i> Done</span>
+                {% elif item.today_log %}
+                    <span class="badge-custom badge-pending"><i class="bi bi-clock"></i> Logged</span>
+                {% else %}
+                    <span class="badge-custom badge-not-logged"><i class="bi bi-circle"></i> Pending</span>
+                {% endif %}
+            </div>
+
+            <p class="habit-desc">
+                {{ item.habit.description|default:"No description added." }}
+            </p>
+
+            <div class="habit-meta">
+                {% if item.is_numeric %}
+                    <span class="badge-custom badge-type">
+                        <i class="bi bi-speedometer2"></i> Numeric
+                    </span>
+                    <span class="habit-meta-item">
+                        🎯 {{ item.habit.numerichabit.target }} {{ item.habit.numerichabit.unit }}
+                    </span>
+                {% else %}
+                    <span class="badge-custom badge-type">
+                        <i class="bi bi-check2-square"></i> Yes/No
+                    </span>
+                {% endif %}
+                <span class="habit-meta-item">
+                    🔥 {{ item.streak }} day streak
+                </span>
+            </div>
+
+            {% if item.is_numeric and item.today_log and item.today_log.value is not None %}
+                <div style="margin-bottom: var(--space-3);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-1);">
+                        <span style="font-size: var(--font-size-xs); color: var(--color-text-secondary);">
+                            Progress: {{ item.today_log.value }} / {{ item.habit.numerichabit.target }} {{ item.habit.numerichabit.unit }}
+                        </span>
+                    </div>
+                    <div class="progress-bar-custom">
+                        {% widthratio item.today_log.value item.habit.numerichabit.target 100 as pct %}
+                        <div class="progress-fill {% if item.today_log.is_completed %}success{% endif %}"
+                             style="width: min({{ pct|default:0 }}%, 100%);"></div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="habit-footer">
+                <a href="{% url 'habits:log_habit' item.habit.id %}" class="btn-primary-custom btn-sm-custom">
+                    <i class="bi bi-pencil-square"></i> Log Progress
+                </a>
+            </div>
+        </div>
+    {% empty %}
+        <div style="grid-column: 1 / -1;">
+            <div class="empty-state">
+                <div class="empty-icon">🚀</div>
+                <div class="empty-title">No habits yet</div>
+                <div class="empty-desc">
+                    Create your first habit to start tracking your daily progress and building streaks.
+                </div>
+                <a href="{% url 'habits:create_habit' %}" class="btn-primary-custom btn-lg-custom">
+                    <i class="bi bi-plus-lg"></i> Create Your First Habit
+                </a>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
