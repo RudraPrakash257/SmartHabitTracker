@@ -21,7 +21,7 @@ from .utils import (
     get_week_range,
     get_month_range,
     get_completion_rate,
-    recursive_streak,
+    count_streak,
 )
 from .email_service import get_incomplete_habits, send_habit_reminder
 from .csv_service import import_habit_csv, CSVImportError
@@ -331,19 +331,23 @@ class StreakCalculationTests(TestCase):
         )
         self.assertEqual(streak, 0)
 
-    def test_recursive_streak_base_case(self):
-        """Direct test of the recursive function's base case."""
-        result = recursive_streak(set(), date(2026, 10, 24))
+    def test_streak_is_zero_without_dates(self):
+        result = count_streak(set(), date(2026, 10, 24))
         self.assertEqual(result, 0)
 
-    def test_recursive_streak_counts_correctly(self):
+    def test_streak_counts_consecutive_days(self):
         dates = {
             date(2026, 10, 22),
             date(2026, 10, 23),
             date(2026, 10, 24),
         }
-        result = recursive_streak(dates, date(2026, 10, 24))
+        result = count_streak(dates, date(2026, 10, 24))
         self.assertEqual(result, 3)
+
+    def test_streak_longer_than_the_recursion_limit(self):
+        today = date(2026, 10, 24)
+        dates = {today - timedelta(days=i) for i in range(1500)}
+        self.assertEqual(count_streak(dates, today), 1500)
 
 
 class DateUtilityTests(TestCase):

@@ -33,10 +33,10 @@ def get_month_range(year, month):
 
 
 # ----------------------------------------
-# 2. RECURSIVE STREAK ALGORITHM
+# 2. STREAK ALGORITHM
 # ----------------------------------------
 
-def recursive_streak(completed_dates, current_date):
+def count_streak(completed_dates, current_date):
     """
     Count consecutive completed dates backwards.
 
@@ -44,17 +44,12 @@ def recursive_streak(completed_dates, current_date):
     current_date: date from which counting begins
     """
 
-    # Base case: this date was not completed.
-    if current_date not in completed_dates:
-        return 0
-
-    # Recursive case: count this date plus earlier days.
-    previous_date = current_date - timedelta(days=1)
-
-    return 1 + recursive_streak(
-        completed_dates,
-        previous_date,
-    )
+    # A loop, not recursion: Python stops at about 1,000 nested calls.
+    streak = 0
+    while current_date in completed_dates:
+        streak += 1
+        current_date -= timedelta(days=1)
+    return streak
 
 
 def calculate_current_streak(habit, as_of=None):
@@ -82,7 +77,7 @@ def calculate_current_streak(habit, as_of=None):
     if start_date not in completed_dates:
         start_date -= timedelta(days=1)
 
-    return recursive_streak(completed_dates, start_date)
+    return count_streak(completed_dates, start_date)
 
 
 # ----------------------------------------
